@@ -551,7 +551,7 @@ int env_export(env_t *env_out)
 void env_relocate(void)
 {
 	if (gd->env_valid == ENV_INVALID) {
-#if defined(CONFIG_ENV_IS_NOWHERE) || defined(CONFIG_XPL_BUILD) || defined(CONFIG_ENV_IS_FRAGMENT)
+#if defined(CONFIG_ENV_IS_NOWHERE) || defined(CONFIG_XPL_BUILD) || defined(CONFIG_ENV_IS_IN_FRAGMENT)
 		/* Environment not changable */
 		env_set_default(NULL, 0);
 #else

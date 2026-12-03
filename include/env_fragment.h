@@ -14,3 +14,11 @@
  * @return key-value pairs if ok, else NULL
  */
 char *envf_get(struct blk_desc *desc, const char *name);
+
+/**
+ * Get the partition table ("mtdparts", else "blkdevparts") from env partition
+ *
+ * @param desc		block description
+ * @return partition table string if ok, else NULL
+ */
+char *envf_get_part_table(struct blk_desc *desc);

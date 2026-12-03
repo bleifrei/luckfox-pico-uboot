@@ -7,10 +7,13 @@
 
 #include <common.h>
 #include <stacktrace.h>
+#include <stdio.h>
 #include <timestamp.h>
 #include <version.h>
 #include <version_string.h>
+#include <asm/global_data.h>
 #include <asm/sections.h>
+#include <linux/bitops.h>
 
 DECLARE_GLOBAL_DATA_PTR;
 

@@ -715,7 +715,8 @@ void putc(const char c)
 
 	/* if we don't have a console yet, use the debug UART */
 	if (IS_ENABLED(CONFIG_DEBUG_UART) && !(gd->flags & GD_FLG_SERIAL_READY)) {
-		printch(c);
+		if (!(IS_ENABLED(CONFIG_SILENT_CONSOLE) && (gd->flags & GD_FLG_SILENT)))
+			printch(c);
 		return;
 	}
 
@@ -805,7 +806,8 @@ void puts(const char *s)
 	}
 
 	if (IS_ENABLED(CONFIG_DEBUG_UART) && !(gd->flags & GD_FLG_SERIAL_READY)) {
-		printascii(s);
+		if (!(IS_ENABLED(CONFIG_SILENT_CONSOLE) && (gd->flags & GD_FLG_SILENT)))
+			printascii(s);
 		return;
 	}
 

@@ -286,6 +286,13 @@ static int envf_load(void)
 	if (!env)
 		return -EINVAL;
 
+	/*
+	 * The fragment only carries a few whitelisted variables: import the
+	 * default environment first so the hashtable is complete and
+	 * GD_FLG_ENV_READY is set, then merge the fragment on top.
+	 */
+	env_set_default(NULL, 0);
+
 	if (envf_init_vars() > 0) {
 		if (!himport_r(&env_htab, (char *)env->data, env_size, '\0',
 			H_NOCLEAR, 0, envf_num, (char * const *)envf_list)) {

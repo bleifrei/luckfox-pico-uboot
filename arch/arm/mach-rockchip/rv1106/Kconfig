@@ -1,0 +1,53 @@
+if ROCKCHIP_RV1106
+
+config TARGET_EVB_RV1106
+	bool "EVB_RV1106"
+	help
+	  RV1106 EVB is a evaluation board for Rockchip RV1106.
+
+config SOC_SPECIFIC_OPTIONS # dummy
+	def_bool y
+	select HAS_CUSTOM_SYS_INIT_SP_ADDR
+
+config ROCKCHIP_BOOT_MODE_REG
+	default 0xff020200
+
+config ROCKCHIP_STIMER_BASE
+	default 0xff590020
+
+config SYS_SOC
+	default "rv1106"
+
+config TEXT_BASE
+	default 0x02000000
+
+config CUSTOM_SYS_INIT_SP_ADDR
+	default 0x00400000
+
+config SYS_LOAD_ADDR
+	default 0x00e00800
+
+config SYS_MALLOC_F_LEN
+	default 0x400
+
+config SYS_MALLOC_LEN
+	default 0x1000000
+
+config SPL_TEXT_BASE
+	default 0x00000000
+
+config SPL_MAX_SIZE
+	default 0x28000
+
+config SPL_STACK
+	default 0x001fe000
+
+config SPL_BSS_START_ADDR
+	default 0x001fe000
+
+config SPL_BSS_MAX_SIZE
+	default 0x20000
+
+source "board/rockchip/evb_rv1106/Kconfig"
+
+endif
