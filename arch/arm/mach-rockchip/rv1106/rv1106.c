@@ -286,6 +286,17 @@ DECLARE_GLOBAL_DATA_PTR;
 #define UART5_TX_M2_OFFSET		12
 #define UART5_TX_M2_ADDR		(GPIO4_IOC_BASE + 0x54)
 
+/*
+ * UART2 clocks, as the kernel's clk-rv1106.c: clk_uart2 mux in CLKSEL_CON11[1:0]
+ * (2 = xin24m = CONFIG_DEBUG_UART_CLOCK); gates (1 = off) for sclk_uart2 in
+ * CLKGATE_CON1[3] and pclk_uart2 in PERICLKGATE_CON2[3].
+ */
+#define CRU_CLKSEL_CON11		(0xff3a0000 + 0x10300 + 11 * 4)
+#define CRU_CLKGATE_CON1		(0xff3a0000 + 0x10800 + 1 * 4)
+#define CRU_PERI_CLKGATE_CON2		(0xff3a0000 + 0x12800 + 2 * 4)
+#define CLK_UART2_SEL_XIN24M		((0x3 << 16) | 2)
+#define CLK_UART2_GATE_OPEN		(BIT(3) << 16)
+
 #define set_uart_iomux(bits_offset, bits_val, addr) \
 	writel(GENMASK(bits_offset + 19, bits_offset + 16) | (bits_val << bits_offset) , addr)
 
@@ -343,6 +354,10 @@ void board_debug_uart_init(void)
 #endif
 /* UART 2 */
 #elif defined(CONFIG_DEBUG_UART_BASE) && (CONFIG_DEBUG_UART_BASE == 0xff4c0000)
+	/* Don't rely on the DDR blob: it leaves UART2 alone with its UART off */
+	writel(CLK_UART2_GATE_OPEN, CRU_PERI_CLKGATE_CON2);
+	writel(CLK_UART2_GATE_OPEN, CRU_CLKGATE_CON1);
+	writel(CLK_UART2_SEL_XIN24M, CRU_CLKSEL_CON11);
 
 #if defined(CONFIG_ROCKCHIP_UART_MUX_SEL_M) && \
 	(CONFIG_ROCKCHIP_UART_MUX_SEL_M == 0)

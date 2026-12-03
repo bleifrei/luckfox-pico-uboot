@@ -135,7 +135,7 @@ endif
 
 config ROCKCHIP_UART_MUX_SEL_M
 	int "UART mux select"
-	depends on TPL
+	depends on TPL || ROCKCHIP_RV1106
 	default 0
 
 config ROCKCHIP_EMMC_IOMUX
