@@ -805,10 +805,31 @@ static void rational_best_approximation(unsigned long given_numerator,
 	*best_denominator = d1;
 }
 
+/*
+ * UART0's src mux/div are at bits 5 and [4:0] of CLKSEL_CON5; for UART1-5
+ * they are at bits 7 and [6:2], above the previous UART's mux in [1:0].
+ */
+static void rv1106_uart_src_fields(ulong clk_id, u32 *sel_shift, u32 *sel_mask,
+				   u32 *div_shift, u32 *div_mask)
+{
+	if (clk_id == SCLK_UART0) {
+		*sel_shift = CLK_UART_SRC_SEL_SHIFT;
+		*sel_mask = CLK_UART_SRC_SEL_MASK;
+		*div_shift = CLK_UART_SRC_DIV_SHIFT;
+		*div_mask = CLK_UART_SRC_DIV_MASK;
+	} else {
+		*sel_shift = CLK_UARTN_SRC_SEL_SHIFT;
+		*sel_mask = CLK_UARTN_SRC_SEL_MASK;
+		*div_shift = CLK_UARTN_SRC_DIV_SHIFT;
+		*div_mask = CLK_UARTN_SRC_DIV_MASK;
+	}
+}
+
 static ulong rv1106_uart_get_rate(struct rv1106_clk_priv *priv, ulong clk_id)
 {
 	struct rv1106_cru *cru = priv->cru;
 	u32 reg, con, fracdiv, div, src, p_src, p_rate;
+	u32 sel_shift, sel_mask, div_shift, div_mask;
 	unsigned long m, n;
 
 	switch (clk_id) {
@@ -835,9 +856,11 @@ static ulong rv1106_uart_get_rate(struct rv1106_clk_priv *priv, ulong clk_id)
 	}
 	con = readl(&cru->clksel_con[reg + 2]);
 	src = (con & CLK_UART_SEL_MASK) >> CLK_UART_SEL_SHIFT;
+	rv1106_uart_src_fields(clk_id, &sel_shift, &sel_mask,
+			       &div_shift, &div_mask);
 	con = readl(&cru->clksel_con[reg]);
-	div = (con & CLK_UART_SRC_DIV_MASK) >> CLK_UART_SRC_DIV_SHIFT;
-	p_src = (con & CLK_UART_SRC_SEL_MASK) >> CLK_UART_SRC_SEL_SHIFT;
+	div = (con & div_mask) >> div_shift;
+	p_src = (con & sel_mask) >> sel_shift;
 	if (p_src == CLK_UART_SRC_SEL_GPLL)
 		p_rate = priv->gpll_hz;
 	else if (p_src == CLK_UART_SRC_SEL_CPLL)
@@ -863,6 +886,7 @@ static ulong rv1106_uart_set_rate(struct rv1106_clk_priv *priv,
 {
 	struct rv1106_cru *cru = priv->cru;
 	u32 reg, clk_src, uart_src, div;
+	u32 sel_shift, sel_mask, div_shift, div_mask;
 	unsigned long m = 0, n = 0, val;
 
 	if (priv->gpll_hz % rate == 0) {
@@ -872,7 +896,7 @@ static ulong rv1106_uart_set_rate(struct rv1106_clk_priv *priv,
 	} else if (priv->cpll_hz % rate == 0) {
 		clk_src = CLK_UART_SRC_SEL_CPLL;
 		uart_src = CLK_UART_SEL_SRC;
-		div = DIV_ROUND_UP(priv->gpll_hz, rate);
+		div = DIV_ROUND_UP(priv->cpll_hz, rate);
 	} else if (rate == OSC_HZ) {
 		clk_src = CLK_UART_SRC_SEL_GPLL;
 		uart_src = CLK_UART_SEL_XIN24M;
@@ -909,11 +933,12 @@ static ulong rv1106_uart_set_rate(struct rv1106_clk_priv *priv,
 	default:
 		return -ENOENT;
 	}
+	rv1106_uart_src_fields(clk_id, &sel_shift, &sel_mask,
+			       &div_shift, &div_mask);
 	rk_clrsetreg(&cru->clksel_con[reg],
-		     CLK_UART_SRC_SEL_MASK |
-		     CLK_UART_SRC_DIV_MASK,
-		     (clk_src << CLK_UART_SRC_SEL_SHIFT) |
-		     ((div - 1) << CLK_UART_SRC_DIV_SHIFT));
+		     sel_mask | div_mask,
+		     (clk_src << sel_shift) |
+		     ((div - 1) << div_shift));
 	rk_clrsetreg(&cru->clksel_con[reg + 2],
 		     CLK_UART_SEL_MASK,
 		     uart_src << CLK_UART_SEL_SHIFT);
