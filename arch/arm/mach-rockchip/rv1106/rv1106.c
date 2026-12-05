@@ -8,6 +8,8 @@
 #include <dm.h>
 #include <init.h>
 #include <spl.h>
+#include <timestamp.h>
+#include <version.h>
 #include <asm/cache.h>
 #include <asm/global_data.h>
 #include <asm/io.h>
@@ -496,7 +498,13 @@ void board_set_iomux(enum uclass_id uclass, int devnum, int routing)
 int arch_cpu_init(void)
 {
 #if defined(CONFIG_SPL_BUILD) && defined(CONFIG_SPL_SILENT_CONSOLE)
-	/* Mute SPL after its first two lines; unset SPL_SILENT_CONSOLE to debug */
+	/*
+	 * Mute SPL after its banner; unset SPL_SILENT_CONSOLE to debug.
+	 * preloader_console_init() prints the version banner only after this,
+	 * so print it here to keep the build date on the console.
+	 */
+	puts("U-Boot " PHASE_NAME " " PLAIN_VERSION " (" U_BOOT_DATE " - "
+	     U_BOOT_TIME " " U_BOOT_TZ ")\n");
 	gd->flags |= GD_FLG_DISABLE_CONSOLE;
 #endif
 #if defined(CONFIG_SPL_BUILD) || defined(CONFIG_SUPPORT_USBPLUG)
