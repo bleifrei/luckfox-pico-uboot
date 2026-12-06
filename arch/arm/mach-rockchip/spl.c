@@ -217,10 +217,19 @@ static void brom_download(void)
 
 static void spl_hotkey_init(void)
 {
-	/* If disable console, skip getting uart reg */
-	if (!gd || gd->flags & GD_FLG_DISABLE_CONSOLE)
+	ulong muted;
+
+	/* Keep the first key: spl_board_prepare_for_boot() calls this again */
+	if (!gd || gd->console_evt || !(gd->flags & GD_FLG_HAVE_CONSOLE))
 		return;
-	if (!(gd->flags & GD_FLG_HAVE_CONSOLE))
+	/*
+	 * If disable console, skip getting uart reg. SPL_SILENT_CONSOLE mutes
+	 * with the same flag, which also blocks UART reads: lift it meanwhile.
+	 */
+	muted = IS_ENABLED(CONFIG_SPL_SILENT_CONSOLE) ?
+		gd->flags & GD_FLG_DISABLE_CONSOLE : 0;
+	gd->flags &= ~muted;
+	if (gd->flags & GD_FLG_DISABLE_CONSOLE)
 		return;
 
 	/* serial uclass only exists when enable CONFIG_SPL_FRAMEWORK */
@@ -236,7 +245,7 @@ static void spl_hotkey_init(void)
 				gd->console_evt + 'a' - 1);
 	}
 
-	return;
+	gd->flags |= muted;
 }
 
 void board_init_f(ulong dummy)
@@ -389,6 +398,21 @@ int board_init_f_init_misc(void)
 
 void spl_board_prepare_for_boot(void)
 {
+	/*
+	 * Look for a hotkey again: the first check comes a few ms after the
+	 * UART RX FIFO is reset, loading the next stage gives a held key time.
+	 */
+	spl_hotkey_init();
+#ifdef CONFIG_SPL_DM_RESET
+	brom_download();
+#endif
+#ifdef CONFIG_ROCKCHIP_PRELOADER_ATAGS
+	/* U-Boot proper can't read a key SPL took; always set, none stale */
+	struct tag_hotkey hk = { .key = gd->console_evt };
+
+	atags_set_tag(ATAG_HOTKEY, &hk);
+#endif
+
 	if (!IS_ENABLED(CONFIG_ARM64) || CONFIG_IS_ENABLED(SYS_DCACHE_OFF))
 		return;
 

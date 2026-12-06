@@ -379,7 +379,11 @@ static int abortboot_single_key(int bootdelay)
 	printf("Hit key to stop autoboot('CTRL+C'): %2d ", bootdelay);
 
 #ifdef CONFIG_ARCH_ROCKCHIP
-	if (!IS_ENABLED(CONFIG_CONSOLE_DISABLE_CLI) && ctrlc()) {	/* we press ctrl+c ? */
+	/* ctrl+c read by SPL or hotkey_init() is gone from the UART */
+	if (!IS_ENABLED(CONFIG_CONSOLE_DISABLE_CLI) && gd->console_evt == 0x03) {
+		puts("\b\b\b 0");
+		abort = 1;
+	} else if (!IS_ENABLED(CONFIG_CONSOLE_DISABLE_CLI) && ctrlc()) {	/* we press ctrl+c ? */
 #else
 	/*
 	 * Check if key already pressed

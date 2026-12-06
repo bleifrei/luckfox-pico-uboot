@@ -24,6 +24,7 @@
 #define ATAG_BOOT1_PARAM	0x54410058
 #define ATAG_PSTORE		0x54410059
 #define ATAG_FWVER		0x5441005a
+#define ATAG_HOTKEY		0x5441005b
 #define ATAG_MAX		0x544100ff
 
 /* Tag size and offset */
@@ -216,6 +217,14 @@ struct tag_fwver {
 	u32 hash;
 } __packed;
 
+/* Console hotkey read by SPL, for U-Boot proper (0: none) */
+struct tag_hotkey {
+	u32 version;
+	u32 key;
+	u32 reserved[2];
+	u32 hash;
+} __packed;
+
 struct tag_core {
 	u32 flags;
 	u32 pagesize;
@@ -243,6 +252,7 @@ struct tag {
 		struct tag_boot1p	boot1p;
 		struct tag_pstore	pstore;
 		struct tag_fwver	fwver;
+		struct tag_hotkey	hotkey;
 	} u;
 } __aligned(4);
 

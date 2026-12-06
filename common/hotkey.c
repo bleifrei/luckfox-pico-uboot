@@ -12,6 +12,9 @@
 #include <sysmem.h>
 #include <hotkey.h>
 #include <asm/global_data.h>
+#ifdef CONFIG_ROCKCHIP_PRELOADER_ATAGS
+#include <asm/arch-rockchip/atags.h>
+#endif
 
 DECLARE_GLOBAL_DATA_PTR;
 
@@ -28,6 +31,13 @@ DECLARE_GLOBAL_DATA_PTR;
 
 int hotkey_init(void)
 {
+#ifdef CONFIG_ROCKCHIP_PRELOADER_ATAGS
+	/* A hotkey SPL read is gone from the UART */
+	struct tag *t = atags_get_tag(ATAG_HOTKEY);
+
+	if (t)
+		gd->console_evt = t->u.hotkey.key;
+#endif
 	if (tstc()) {
 		gd->console_evt = debug_uart_getc();
 		if (gd->console_evt <= 0x1a) /* 'z' */
