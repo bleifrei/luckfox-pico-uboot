@@ -495,6 +495,53 @@ void board_set_iomux(enum uclass_id uclass, int devnum, int routing)
 	}
 }
 
+#ifdef CONFIG_SPL_BUILD
+/*
+ * The BOOT key pulls SARADC_IN0 to GND (1.8 V when up). SPL has no ADC
+ * driver and no timer yet: read it raw and poll by count.
+ */
+#define PERICRU_CLKSEL_CON6		(0xff3a0000 + 0x12318)
+#define CLK_SARADC_DIV_8		0x00070007	/* 24 MHz / 8 */
+
+#define SARADC_BASE			0xff3c0000
+#define SARADC_CONV_CON			(SARADC_BASE + 0x000)
+#define SARADC_T_PD_SOC			(SARADC_BASE + 0x004)
+#define SARADC_T_DAS_SOC		(SARADC_BASE + 0x00c)
+#define SARADC_END_INT_EN		(SARADC_BASE + 0x104)
+#define SARADC_END_INT_ST		(SARADC_BASE + 0x110)
+#define SARADC_DATA0			(SARADC_BASE + 0x120)
+
+#define SARADC_T_PD			0x20
+#define SARADC_T_DAS			0xc
+#define SARADC_END_INT			BIT(0)
+#define SARADC_END_INT_ENABLE		((SARADC_END_INT << 16) | SARADC_END_INT)
+#define SARADC_START_CH0		0x00300030	/* start, single mode */
+#define SARADC_DATA_MASK		0x3ff
+#define SARADC_KEY_PRESSED_MAX		100		/* ~0.18 V */
+#define SARADC_POLL_COUNT		1000000
+
+#define HOTKEY_CTRL_B			0x02	/* brom_download() */
+
+static bool rv1106_boot_key_pressed(void)
+{
+	int i = SARADC_POLL_COUNT;
+
+	writel(CLK_SARADC_DIV_8, PERICRU_CLKSEL_CON6);
+	writel(SARADC_T_PD, SARADC_T_PD_SOC);
+	writel(SARADC_T_DAS, SARADC_T_DAS_SOC);
+	writel(SARADC_END_INT_ENABLE, SARADC_END_INT_EN);
+	writel(SARADC_START_CH0, SARADC_CONV_CON);
+
+	while (!(readl(SARADC_END_INT_ST) & SARADC_END_INT))
+		if (!--i)
+			return false;
+	writel(SARADC_END_INT, SARADC_END_INT_ST);
+
+	return (readl(SARADC_DATA0) & SARADC_DATA_MASK) <=
+		SARADC_KEY_PRESSED_MAX;
+}
+#endif
+
 int arch_cpu_init(void)
 {
 #if defined(CONFIG_SPL_BUILD) && defined(CONFIG_SPL_SILENT_CONSOLE)
@@ -609,6 +656,11 @@ int arch_cpu_init(void)
 	writel(0x0000005f, CSI_PHY_BASE + CSI_DPHY_DUAL_CLK_ENABLE);
 	writel(0x00000001, CSI_PHY_BASE + CSI_DPHY_PATH0_MODE);
 	writel(0x00000001, CSI_PHY_BASE + CSI_DPHY_PATH1_MODE);
+#ifdef CONFIG_SPL_BUILD
+	/* BOOT key acts as ctrl+b; read it before the SARADC pins switch */
+	if (rv1106_boot_key_pressed())
+		gd->console_evt = HOTKEY_CTRL_B;
+#endif
 	/* Set GPIO4_C0 GPIO4C1 of SARADC to default GPIO Input 1V8 Only mode */
 	writel(0x000c000c, GPIO4_IOC_BASE + GPIO4_IOC_SARADC_IO_CON);
 
